@@ -26,7 +26,7 @@ class Node:
         return self.outside, len(self.events), self.distance
 
 
-def expand(node, model, producers):
+def expand(node, model, producers, checkpoint):
     task, *tail = node.tasks
     tail = tuple(tail)
     state, key, qty = node.state, task.key, task.quantity
@@ -38,12 +38,13 @@ def expand(node, model, producers):
                     node.outside + (event.count if event.kind == 'confirm' else 0),
                     node.distance + distance)
 
-    if task.kind == 'stock':
-        deficit = qty - state.stock[key]
+    if task.kind in ('stock', 'created'):
+        deficit = qty - (state.stock if task.kind == 'stock' else state.produced)[key]
         if deficit <= 0:
             yield branch(tail)
             return
-        yield branch(tail, Event('confirm', key, deficit))
+        if task.kind == 'stock':
+            yield branch(tail, Event('confirm', key, deficit))
         if ('stock', key) in task.ancestry:
             return
         chain = task.ancestry + (('stock', key),)
@@ -70,8 +71,9 @@ def expand(node, model, producers):
         return
     remaining = (task,) + tail if state.standing[key] + 1 < qty else tail
     for xy in model.sites.get(key, {None: 0}):
+        checkpoint()
         if xy is None or not model.footprint(key, xy) & state.occupied:
-            distance = model.route(key, xy, state.occupied | model.footprint(key, xy)) if xy is not None else 0
+            distance = model.route(key, xy, state.occupied | model.footprint(key, xy), checkpoint) if xy is not None else 0
             if distance is not None:
                 yield branch(remaining, Event('build', key, xy=xy), distance)
 
@@ -87,34 +89,55 @@ def solve(model, deep=False, width=96, progress=print):
             for r, count in amounts(recipe['outputs']).items():
                 if count > 0 and r not in inputs:
                     producers.setdefault(r, []).append((b, i, count))
-    current = [Node(model.initial, tuple(Task('building', b, n) for b, n in model.goals.items()))]
+    def outstanding(state):
+        return tuple(Task(kind, key, n) for kind, goals, actual in (
+            ('building', model.goals, state.standing), ('created', model.production_goals, state.produced),
+            ('stock', model.stock_goals, state.stock)) for key, n in goals.items() if actual[key] < n)
+
+    initial_tasks = outstanding(model.initial)
+    if not initial_tasks:
+        return ()
+    current = [Node(model.initial, initial_tasks)]
     best = None
     expanded = 0
-    while current and monotonic() < deadline:
-        candidates = {}
-        for node in current:
-            now = monotonic()
-            if now >= deadline:
-                break
-            if now >= report:
-                progress(f'{now-start:.0f}s: {expanded} states expanded; complete plan: {best is not None}')
-                report = now + 5
-            expanded += 1
-            for child in expand(node, model, producers):
-                if best is not None and child.rank() >= best.rank():
-                    continue
-                if not child.tasks:
-                    best = child
-                    continue
-                sig = (child.tasks, tuple(sorted(child.state.stock.items())), tuple(sorted(child.state.standing.items())), frozenset(child.state.occupied))
-                if sig not in candidates or child.rank() < candidates[sig].rank():
-                    candidates[sig] = child
-        current = sorted(candidates.values(), key=lambda n: (*n.rank(), len(n.tasks)))[:width]
+    class BudgetExpired(Exception):
+        pass
+
+    def checkpoint():
+        nonlocal report
+        now = monotonic()
+        if now >= deadline:
+            raise BudgetExpired
+        if now >= report:
+            progress(f'{now-start:.0f}s: {expanded} states expanded; complete plan: {best is not None}')
+            report = now + 5
+
+    try:
+        while current:
+            candidates = {}
+            for node in current:
+                checkpoint()
+                expanded += 1
+                for child in expand(node, model, producers, checkpoint):
+                    checkpoint()
+                    if best is not None and child.rank() >= best.rank():
+                        continue
+                    if not child.tasks:
+                        child.tasks = outstanding(child.state)
+                        if not child.tasks:
+                            best = child
+                            continue
+                    sig = (child.tasks, tuple(sorted(child.state.stock.items())), tuple(sorted(child.state.standing.items())), tuple((r, child.state.produced[r]) for r in model.production_goals), frozenset(child.state.occupied))
+                    if sig not in candidates or child.rank() < candidates[sig].rank():
+                        candidates[sig] = child
+            current = sorted(candidates.values(), key=lambda n: (*n.rank(), len(n.tasks)))[:width]
+    except BudgetExpired:
+        progress('Search budget reached; stopping with the best complete plan found, if any.')
     if best is None:
         raise ValueError(f'No complete material plan within search bounds ({expanded} states); check candidate sites and objectives.')
     replay = model.initial
     for event in best.events:
         replay = replay.advance(event, model)
-    if any(replay.standing[b] < n for b, n in model.goals.items()):
-        raise RuntimeError('Replay failed to meet every standing-building goal')
+    if outstanding(replay):
+        raise RuntimeError('Replay failed to meet every supplied goal')
     return best.events

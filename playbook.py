@@ -30,8 +30,12 @@ def render(title, model, events):
         else:
             recipe = model.recipes[e.key][e.recipe]
             out = ', '.join(f'{n * e.count} {model.names[r]}' for r, n in amounts(recipe['outputs']).items())
-            text = f'Open a slot at {model.buildings[e.key]["name"]} before releasing an available worker. Produce {out} ({e.count} batches). Pause when the additional output is available; release surplus workers.'
-        lines.append(f'[{i:02d} | after previous condition] PAUSE: {text}')
-    lines += ['', 'Finish check: ' + ', '.join(f'{n} standing {model.buildings[b]["name"]}' for b,n in model.goals.items()),
+            text = f'Check staffing at {model.buildings[e.key]["name"]}; if moving a worker, open the destination slot first. Set aside {out}. Pause once that much additional output is available; release only workers no longer needed.'
+        trigger = 'start' if i == 1 else 'after previous condition'
+        lines.append(f'[{i:02d} | {trigger}] PAUSE: {text}')
+    checks = [f'{n} standing {model.buildings[b]["name"]}' for b,n in model.goals.items()]
+    checks += [f'{n} {model.names[r]} in stock' for r,n in model.stock_goals.items()]
+    checks += [f'{n} {model.names[r]} produced' for r,n in model.production_goals.items()]
+    lines += ['', 'Finish check: ' + ', '.join(checks),
               'Verified: ledger replay only. Day, score, survival and optimality are not predicted.']
     return '\n'.join(lines) + '\n'

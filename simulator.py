@@ -26,9 +26,10 @@ class Ledger:
     stock: Counter
     standing: Counter
     occupied: set = field(default_factory=set)
+    produced: Counter = field(default_factory=Counter)
 
     def advance(self, event, model):
-        state = Ledger(self.stock.copy(), self.standing.copy(), self.occupied.copy())
+        state = Ledger(self.stock.copy(), self.standing.copy(), self.occupied.copy(), self.produced.copy())
         b, n = event.key, event.count
         if n < 1:
             raise ValueError('Event count must be positive')
@@ -61,6 +62,7 @@ class Ledger:
         if event.kind == 'produce':
             for resource, qty in amounts(recipe['outputs']).items():
                 state.stock[resource] += qty * n
+                state.produced[resource] += qty * n
         return state
 
 
@@ -69,6 +71,11 @@ class Model:
         self.buildings = {int(k): v for k, v in buildings.items()}
         self.names = {r['id']: r['name'] for r in resources['resources']}
         self.recipes = {int(k): v for k, v in chains['recipes'].items()}
+        for b, definition in self.buildings.items():
+            verified = (definition.get('gameplay') or {}).get('recipe_per_cycle', {})
+            if verified.get('status') == 'confirmed':
+                self.recipes[b] = ([dict(verified, outputs=[out]) for out in verified['outputs']]
+                                   if verified.get('choice') == 'one' else [verified])
         self.units = chains['timing_model']['constants']['units_per_square']['value']
         self.buildable = {r['gameobject_id'] for r in level['buildable_entries']} & self.buildings.keys()
         initial = Counter()
@@ -108,17 +115,29 @@ class Model:
                     raise ValueError('Invalid route length')
             self.sites.setdefault(b, {})[xy] = distance
         self.goals = Counter()
+        self.stock_goals = Counter()
+        self.production_goals = Counter()
         goals = config.get('objectives', level['objectives'])
         if not goals:
             raise ValueError('No objectives present')
         for goal in goals:
-            target = (goal.get('target') or {}).get('gameobject_id')
-            if (goal.get('condition_name'), goal.get('comparison_name')) != ('Have', 'GreaterOrEqual') or target not in self.available:
-                raise ValueError(f'Unsupported objective (not skipped): {goal}')
+            target = goal.get('target') or {}
+            key = target.get('gameobject_id')
+            condition = goal.get('condition_name')
+            matches = [r['id'] for r in resources['resources'] if target.get('localization_key') and r.get('localization_key') == target['localization_key']]
+            if goal.get('comparison_name') != 'GreaterOrEqual':
+                raise ValueError(f'Unsupported objective comparison (not skipped): {goal}')
+            if condition == 'Have' and key in self.available:
+                table = self.goals
+            elif condition in ('Create', 'Have') and len(matches) == 1:
+                key = matches[0]
+                table = self.stock_goals if condition == 'Have' else self.production_goals
+            else:
+                raise ValueError(f'Unsupported objective or ambiguous ID (not skipped): {goal}')
             qty = goal['NeededAmount']
             if type(qty) is not int or qty <= 0:
-                raise ValueError('Invalid standing-building goal count')
-            self.goals[target] = max(self.goals[target], qty)
+                raise ValueError('Invalid goal count')
+            table[key] = max(table[key], qty)
 
     def cost(self, b):
         construction = self.buildings[b]['construction']
@@ -135,7 +154,7 @@ class Model:
         x, y = cell
         return self.grid[y][x] if 0 <= y < len(self.grid) and 0 <= x < len(self.grid[y]) else '?'
 
-    def route(self, b, xy, blocked):
+    def route(self, b, xy, blocked, checkpoint):
         if not self.grid:
             return self.sites[b][xy]
         start, end = self.routes[b, xy]
@@ -144,6 +163,7 @@ class Model:
         queue = [(0, start)]
         best = {start: 0}
         while queue:
+            checkpoint()
             cost, cell = heappop(queue)
             if cost != best[cell]:
                 continue

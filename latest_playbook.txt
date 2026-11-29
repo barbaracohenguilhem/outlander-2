@@ -3,15 +3,15 @@ Trigger-based, not a timed speedrun. Keep food and essential jobs staffed.
 CONFIRM means supply not established by the model. If unavailable, stop and update the config.
 A production batch assumes reachable inputs, a valid source, labor and output space.
 
-[01 | after previous condition] PAUSE: CONFIRM access to 6 additional Stick (resource ID 284894); do not proceed without it.
+[01 | start] PAUSE: CONFIRM access to 6 additional Stick (resource ID 284894); do not proceed without it.
 [02 | after previous condition] PAUSE: Place Lumberjacks' Base at an in-game approved site (no confirmed grid location); reserve 6 Stick. Wait until built.
-[03 | after previous condition] PAUSE: Open a slot at Lumberjacks' Base before releasing an available worker. Produce 9 Log (9 batches). Pause when the additional output is available; release surplus workers.
+[03 | after previous condition] PAUSE: Check staffing at Lumberjacks' Base; if moving a worker, open the destination slot first. Set aside 9 Log. Pause once that much additional output is available; release only workers no longer needed.
 [04 | after previous condition] PAUSE: Place Sawmill at an in-game approved site (no confirmed grid location); reserve 9 Log. Wait until built.
-[05 | after previous condition] PAUSE: Open a slot at Lumberjacks' Base before releasing an available worker. Produce 10 Log (10 batches). Pause when the additional output is available; release surplus workers.
-[06 | after previous condition] PAUSE: Open a slot at Sawmill before releasing an available worker. Produce 10 Plank (10 batches). Pause when the additional output is available; release surplus workers.
-[07 | after previous condition] PAUSE: Open a slot at Lumberjacks' Base before releasing an available worker. Produce 6 Log (6 batches). Pause when the additional output is available; release surplus workers.
+[05 | after previous condition] PAUSE: Check staffing at Lumberjacks' Base; if moving a worker, open the destination slot first. Set aside 10 Log. Pause once that much additional output is available; release only workers no longer needed.
+[06 | after previous condition] PAUSE: Check staffing at Sawmill; if moving a worker, open the destination slot first. Set aside 10 Plank. Pause once that much additional output is available; release only workers no longer needed.
+[07 | after previous condition] PAUSE: Check staffing at Lumberjacks' Base; if moving a worker, open the destination slot first. Set aside 6 Log. Pause once that much additional output is available; release only workers no longer needed.
 [08 | after previous condition] PAUSE: Place Quarry at an in-game approved site (no confirmed grid location); reserve 6 Log. Wait until built.
-[09 | after previous condition] PAUSE: Open a slot at Quarry before releasing an available worker. Produce 35 Stone (35 batches). Pause when the additional output is available; release surplus workers.
+[09 | after previous condition] PAUSE: Check staffing at Quarry; if moving a worker, open the destination slot first. Set aside 35 Stone. Pause once that much additional output is available; release only workers no longer needed.
 [10 | after previous condition] PAUSE: Place Wishing Well at an in-game approved site (no confirmed grid location); reserve 10 Plank, 35 Stone. Wait until built.
 
 Finish check: 1 standing Wishing Well
