@@ -20,7 +20,7 @@ class Node:
     tasks: tuple
     events: tuple = ()
     outside: int = 0
-    distance: int = 0
+    distance: float = 0
 
     def rank(self):
         return self.outside, len(self.events), self.distance
@@ -31,12 +31,12 @@ def expand(node, model, producers):
     tail = tuple(tail)
     state, key, qty = node.state, task.key, task.quantity
 
-    def branch(tasks, event=None):
+    def branch(tasks, event=None, distance=0):
         if event is None:
             return Node(state, tasks, node.events, node.outside, node.distance)
         return Node(state.advance(event, model), tasks, node.events + (event,),
                     node.outside + (event.count if event.kind == 'confirm' else 0),
-                    node.distance + (model.sites[key][event.xy] if event.xy is not None else 0))
+                    node.distance + distance)
 
     if task.kind == 'stock':
         deficit = qty - state.stock[key]
@@ -71,7 +71,9 @@ def expand(node, model, producers):
     remaining = (task,) + tail if state.standing[key] + 1 < qty else tail
     for xy in model.sites.get(key, {None: 0}):
         if xy is None or not model.footprint(key, xy) & state.occupied:
-            yield branch(remaining, Event('build', key, xy=xy))
+            distance = model.route(key, xy, state.occupied | model.footprint(key, xy)) if xy is not None else 0
+            if distance is not None:
+                yield branch(remaining, Event('build', key, xy=xy), distance)
 
 
 def solve(model, deep=False, width=96, progress=print):

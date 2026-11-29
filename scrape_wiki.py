@@ -43,7 +43,7 @@ def extract(records):
     for row in group('scenarios') + group('challenges'):
         levels.append(dict(pick(row, 'id name category verification_status live_challenge'),
                            scenario=pick(row.get('scenario') or {}, 'asset_name header_population scoring objectives primary_objective_count optional_objective_count day_limit level_config buildable_entries initial_prefab_instances source_category')))
-    return {
+    datasets = {
         'buildings': {str(b['gameobject_id']): pick(b, 'name gameobject_id construction max_workers dimensions placement_rules workplace_config sleep_spots house_config gameplay') for b in buildings},
         'production_chains': {'recipes': {str(b['gameobject_id']): b['derived_recipes'] for b in buildings}, 'formulas': rules['formulas'], 'timing_model': dec['timing_model'], 'piles': dec['piles']},
         'plants_and_resources': {'growth': rules['growth'], **pick(dec, 'plants field_plants plant_spread seedlings'), 'resources': [pick(r, 'id name internal_name need_units consume_duration_override consumption_age_limits') for r in group('resources')]},
@@ -51,6 +51,9 @@ def extract(records):
         'tournament_and_levels': {'levels': levels, 'schematics': dec['level_maps'], 'rewards': world['tournament_rewards'], 'tournament': {'source': 'https://outlanders2wiki.com/tournament/', 'tiles_drawn_per_day': 3, 'tiles_played_per_day': 1, 'draw': 'semi-random, returned after selection; skipping earns currency', 'first_clear_reward': 3, 'first_optional_win_reward': 1, 'streak_days': 3, 'streak_reward': 1, 'leaderboard_tiebreak': None}},
         'sources': {'repository': f'https://github.com/{REPO}/tree/{REV}/content', 'website_build': '32 (257)', 'base_manifest': records['reference/manifest'], 'pages': ['https://outlanders2wiki.com/'+p+'/' for p in ('time','roads-and-walking','needs','eating','happiness','villagers','births','recycling','heat-cooling-water','tournament','challenges','levels')]},
     }
+    datasets['mechanics']['observations'] = group('observations')
+    datasets['sources']['version_history'] = records['history']
+    return datasets
 
 
 def main():

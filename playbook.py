@@ -10,7 +10,7 @@ def location(xy, landmarks):
         return text + ' (no confirmed landmark)'
     name, (x, y) = min(landmarks.items(), key=lambda item: (abs(xy[0]-item[1][0])+abs(xy[1]-item[1][1]), item[0]))
     dx, dy = xy[0]-x, xy[1]-y
-    steps = [f'{abs(dx)} {"east" if dx > 0 else "west"}' for _ in [0] if dx]
+    steps = [f'{abs(dx)} {"east" if dx > 0 else "west"}'] if dx else []
     if dy:
         steps.append(f'{abs(dy)} {"south" if dy > 0 else "north"}')
     return text + ('; ' + ', '.join(steps) + ' of ' + name if steps else '; at ' + name)
