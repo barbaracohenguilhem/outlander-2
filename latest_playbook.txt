@@ -1,0 +1,18 @@
+Sweetroll Peak | Conditional material playbook
+Trigger-based, not a timed speedrun. Keep food and essential jobs staffed.
+CONFIRM means supply not established by the model. If unavailable, stop and update the config.
+A production batch assumes reachable inputs, a valid source, labor and output space.
+
+[01 | after previous condition] PAUSE: CONFIRM access to 6 additional Stick (resource ID 284894); do not proceed without it.
+[02 | after previous condition] PAUSE: Place Lumberjacks' Base at an in-game approved site (no confirmed grid location); reserve 6 Stick. Wait until built.
+[03 | after previous condition] PAUSE: Open a slot at Lumberjacks' Base before releasing an available worker. Produce 9 Log (9 batches). Pause when the additional output is available; release surplus workers.
+[04 | after previous condition] PAUSE: Place Sawmill at an in-game approved site (no confirmed grid location); reserve 9 Log. Wait until built.
+[05 | after previous condition] PAUSE: Open a slot at Lumberjacks' Base before releasing an available worker. Produce 10 Log (10 batches). Pause when the additional output is available; release surplus workers.
+[06 | after previous condition] PAUSE: Open a slot at Sawmill before releasing an available worker. Produce 10 Plank (10 batches). Pause when the additional output is available; release surplus workers.
+[07 | after previous condition] PAUSE: Open a slot at Lumberjacks' Base before releasing an available worker. Produce 6 Log (6 batches). Pause when the additional output is available; release surplus workers.
+[08 | after previous condition] PAUSE: Place Quarry at an in-game approved site (no confirmed grid location); reserve 6 Log. Wait until built.
+[09 | after previous condition] PAUSE: Open a slot at Quarry before releasing an available worker. Produce 35 Stone (35 batches). Pause when the additional output is available; release surplus workers.
+[10 | after previous condition] PAUSE: Place Wishing Well at an in-game approved site (no confirmed grid location); reserve 10 Plank, 35 Stone. Wait until built.
+
+Finish check: 1 standing Wishing Well
+Verified: ledger replay only. Day, score, survival and optimality are not predicted.
